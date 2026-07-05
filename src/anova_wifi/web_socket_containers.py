@@ -409,6 +409,59 @@ def build_set_timer_payload(cooker_id: str, cook_time_seconds: int) -> dict[str,
     return {"cookerId": cooker_id, "cookTimeSeconds": cook_time_seconds}
 
 
+def build_a7_set_target_temperature_payload(
+    cooker_id: str,
+    cooker_type: str,
+    target_temperature: float,
+    temperature_unit: str,
+) -> dict[str, Any]:
+    """Build the A7 payload for CMD_APC_SET_TARGET_TEMP."""
+    return {
+        "cookerId": cooker_id,
+        "type": cooker_type,
+        "targetTemperature": target_temperature,
+        "unit": temperature_unit,
+    }
+
+
+def build_a7_start_cook_payload(
+    cooker_id: str,
+    cooker_type: str,
+    target_temperature: float,
+    cook_time_seconds: int,
+    temperature_unit: str,
+) -> dict[str, Any]:
+    """Build the A7 payload for CMD_APC_START."""
+    return {
+        "cookerId": cooker_id,
+        "type": cooker_type,
+        "targetTemperature": target_temperature,
+        "unit": temperature_unit,
+        "timer": cook_time_seconds,
+    }
+
+
+def build_a7_stop_cook_payload(cooker_id: str, cooker_type: str) -> dict[str, Any]:
+    """Build the A7 payload for CMD_APC_STOP."""
+    return {
+        "cookerId": cooker_id,
+        "type": cooker_type,
+    }
+
+
+def build_a7_set_timer_payload(
+    cooker_id: str,
+    cooker_type: str,
+    cook_time_seconds: int,
+) -> dict[str, Any]:
+    """Build the A7 payload for CMD_APC_SET_TIMER."""
+    return {
+        "cookerId": cooker_id,
+        "type": cooker_type,
+        "timer": cook_time_seconds,
+    }
+
+
 @dataclass
 class APCWifiDevice:
     cooker_id: str
@@ -439,11 +492,18 @@ class APCWifiDevice:
         self, target_temperature: float, temperature_unit: str
     ) -> None:
         """Set the target temperature for the current or next cook."""
+        if self.type == "a7":
+            payload = build_a7_set_target_temperature_payload(
+                self.cooker_id, self.type, target_temperature, temperature_unit
+            )
+        else:
+            payload = build_set_target_temperature_payload(
+                self.cooker_id, target_temperature, temperature_unit
+            )
+
         await self._require_send_command()(
             AnovaCommand.CMD_APC_SET_TARGET_TEMP,
-            build_set_target_temperature_payload(
-                self.cooker_id, target_temperature, temperature_unit
-            ),
+            payload,
         )
 
     async def start_cook(
@@ -453,22 +513,46 @@ class APCWifiDevice:
         temperature_unit: str,
     ) -> None:
         """Start a cook with the given target temperature and timer."""
+        if self.type == "a7":
+            payload = build_a7_start_cook_payload(
+                self.cooker_id,
+                self.type,
+                target_temperature,
+                cook_time_seconds,
+                temperature_unit,
+            )
+        else:
+            payload = build_start_cook_payload(
+                self.cooker_id, target_temperature, cook_time_seconds, temperature_unit
+            )
+
         await self._require_send_command()(
             AnovaCommand.CMD_APC_START,
-            build_start_cook_payload(
-                self.cooker_id, target_temperature, cook_time_seconds, temperature_unit
-            ),
+            payload,
         )
 
     async def stop_cook(self) -> None:
         """Stop the current cook."""
+        if self.type == "a7":
+            payload = build_a7_stop_cook_payload(self.cooker_id, self.type)
+        else:
+            payload = build_stop_cook_payload(self.cooker_id)
+
         await self._require_send_command()(
-            AnovaCommand.CMD_APC_STOP, build_stop_cook_payload(self.cooker_id)
+            AnovaCommand.CMD_APC_STOP,
+            payload,
         )
 
     async def set_timer(self, cook_time_seconds: int) -> None:
         """Set the cook timer without changing the cook's running state."""
+        if self.type == "a7":
+            payload = build_a7_set_timer_payload(
+                self.cooker_id, self.type, cook_time_seconds
+            )
+        else:
+            payload = build_set_timer_payload(self.cooker_id, cook_time_seconds)
+
         await self._require_send_command()(
             AnovaCommand.CMD_APC_SET_TIMER,
-            build_set_timer_payload(self.cooker_id, cook_time_seconds),
+            payload,
         )

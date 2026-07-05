@@ -140,6 +140,92 @@ async def test_device_set_timer_sends_expected_payload() -> None:
     ]
 
 
+async def test_a7_device_set_target_temperature_sends_expected_payload() -> None:
+    api = anova_api_mock()
+    await api.authenticate()
+    await api.create_websocket()
+    device = api.websocket_handler.devices[DUMMY_ID]
+    device.type = "a7"
+
+    await device.set_target_temperature(60.0, "C")
+
+    assert api.websocket_handler.sent_commands == [
+        {
+            "command": "CMD_APC_SET_TARGET_TEMP",
+            "payload": {
+                "cookerId": DUMMY_ID,
+                "type": "a7",
+                "targetTemperature": 60.0,
+                "unit": "C",
+            },
+        }
+    ]
+
+
+async def test_a7_device_start_cook_sends_expected_payload() -> None:
+    api = anova_api_mock()
+    await api.authenticate()
+    await api.create_websocket()
+    device = api.websocket_handler.devices[DUMMY_ID]
+    device.type = "a7"
+
+    await device.start_cook(60.0, 3600, "C")
+
+    assert api.websocket_handler.sent_commands == [
+        {
+            "command": "CMD_APC_START",
+            "payload": {
+                "cookerId": DUMMY_ID,
+                "type": "a7",
+                "targetTemperature": 60.0,
+                "unit": "C",
+                "timer": 3600,
+            },
+        }
+    ]
+
+
+async def test_a7_device_stop_cook_sends_expected_payload() -> None:
+    api = anova_api_mock()
+    await api.authenticate()
+    await api.create_websocket()
+    device = api.websocket_handler.devices[DUMMY_ID]
+    device.type = "a7"
+
+    await device.stop_cook()
+
+    assert api.websocket_handler.sent_commands == [
+        {
+            "command": "CMD_APC_STOP",
+            "payload": {
+                "cookerId": DUMMY_ID,
+                "type": "a7",
+            },
+        }
+    ]
+
+
+async def test_a7_device_set_timer_sends_expected_payload() -> None:
+    api = anova_api_mock()
+    await api.authenticate()
+    await api.create_websocket()
+    device = api.websocket_handler.devices[DUMMY_ID]
+    device.type = "a7"
+
+    await device.set_timer(900)
+
+    assert api.websocket_handler.sent_commands == [
+        {
+            "command": "CMD_APC_SET_TIMER",
+            "payload": {
+                "cookerId": DUMMY_ID,
+                "type": "a7",
+                "timer": 900,
+            },
+        }
+    ]
+
+
 async def test_device_command_failure_propagates() -> None:
     api = anova_api_mock(fail_commands=True)
     await api.authenticate()
